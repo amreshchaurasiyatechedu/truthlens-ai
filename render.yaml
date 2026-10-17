@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: truthlens-api
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run build:server
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: GOOGLE_FACT_CHECK_API_KEY
+        sync: false
+      - key: WEB_SEARCH_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
