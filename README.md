@@ -1,31 +1,74 @@
 # TruthLens AI
 
-> **See Beyond the Claim. Discover the Truth.**
+<div align="center">
 
-TruthLens AI is an evidence-first web application for investigating factual claims, headlines, social posts, article URLs, and images. It can retrieve fact-checks and web-search results from providers you configure, then optionally use an LLM to organize the returned evidence.
+### See Beyond the Claim. Discover the Truth.
 
-TruthLens is a research aid, not an authority. Provider results and AI assessments can be incomplete or wrong. The app shows where its information came from, keeps uncertainty visible, and never substitutes invented sources for missing provider results.
+**An evidence-first workspace for investigating online claims.**
 
-## Project status
+TruthLens AI brings retrieved sources, context, and uncertainty into one place—so people can inspect the evidence instead of relying on a black-box answer.
 
-This is a runnable development prototype. The website and API can start without search or AI credentials, but **real claim searches require at least one configured search provider**. MongoDB must be reachable for the API to start. The sample report on the landing page is explicitly illustrative; it is not a live analysis.
+</div>
 
-## What it does
+> **Prototype notice:** TruthLens is a research aid, not an authority. Provider results and AI assessments can be incomplete or wrong. Reports distinguish retrieved material from AI interpretation, and the application does not invent sources when evidence is missing.
+
+## Contents
+
+- [Why TruthLens](#why-truthlens)
+- [How it works](#how-it-works)
+- [Features](#features)
+- [Technology](#technology)
+- [Project structure](#project-structure)
+- [Run locally](#run-locally)
+- [Images and face-region detection](#images-and-face-region-detection)
+- [Commands and testing](#commands-and-testing)
+- [Privacy and limitations](#privacy-and-limitations)
+- [API and deployment](#api-and-deployment)
+- [Troubleshooting](#troubleshooting)
+
+## Why TruthLens
+
+Online claims often arrive without enough context to judge them. TruthLens helps users investigate a claim by finding published fact-checks and, when configured, web-search results. It keeps original links visible and makes clear where evidence ends and AI-generated interpretation begins.
+
+**No invented citations. No false certainty. No claim that an AI opinion is proof.**
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Claim or public article URL] --> B[Validate input]
+    B --> C[Retrieve records from configured search providers]
+    C --> D[Normalize and deduplicate returned sources]
+    D --> E{LLM configured?}
+    E -- Yes --> F[Compare claim with retrieved records]
+    E -- No --> G[Show retrieved records without AI assessment]
+    F --> H[Validate citations against retrieved sources]
+    G --> I[Display sources, context, and limitations]
+    H --> I
+    I --> J[Optional private report history]
+```
+
+The result depends on the providers configured for the installation. TruthLens can start without provider credentials, but **live claim searches require at least one real search provider**. MongoDB must be reachable for the API to start. The landing-page sample report is illustrative, not a live analysis.
+
+## Features
 
 - Accepts claim text and public article URLs for evidence searches.
 - Retrieves fact-checks from Google Fact Check Tools and, optionally, web results from a Tavily-compatible endpoint.
-- Optionally extracts checkable claims and compares retrieved records with an OpenAI-compatible LLM. AI output is an interpretation of provider-returned material, not independent proof.
-- Validates cited source URLs against the results actually retrieved. If evidence is inadequate, the report remains inconclusive.
-- Supports account registration, private report history, saved reports, an evidence-grounded report Q&A, and PDF exports.
+- Optionally extracts checkable claims and compares retrieved records with an OpenAI-compatible LLM. AI output is interpretation of provider-returned material, not independent proof.
+- Validates citations against retrieved source records; inadequate evidence remains inconclusive.
+- Supports account registration, private report history, saved reports, evidence-grounded report Q&A, and PDF exports.
 - Inspects supported images locally for integrity and available metadata. Optional OCR and external image analysis are separate, consent-gated provider requests.
-- Offers optional face-region detection in the browser. It does not use the camera, identify people, or upload the image for that check.
+- Offers optional browser-local face-region detection. It does not use the camera, identify people, or upload the image for that check.
 
 ## Technology
 
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, Framer Motion, Lucide React, and Recharts.
-- **API:** Node.js, Express, TypeScript, MongoDB, Mongoose, Zod, bcrypt, and Mongo-backed cookie sessions.
-- **Security:** Helmet, rate limits, CORS allowlisting, input validation, ownership checks, and bounded public-URL retrieval.
-- **Testing:** Vitest, Supertest, and Playwright.
+| Area | Tools |
+| --- | --- |
+| Web client | React, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, Framer Motion, Lucide React, Recharts |
+| API and storage | Node.js, Express, TypeScript, MongoDB, Mongoose, bcrypt, Mongo-backed cookie sessions |
+| Security | Helmet, rate limiting, CORS allowlisting, request validation, ownership checks, bounded public-URL retrieval |
+| Testing | Vitest, Supertest, Playwright |
+| Optional vision | MediaPipe Tasks Vision, local BlazeFace model, browser WebAssembly |
 
 ## Project layout
 
@@ -41,14 +84,14 @@ This is a runnable development prototype. The website and API can start without 
 │       ├── pages/            Home, authentication, and dashboard
 │       ├── services/         Typed API client
 │       ├── types/            Frontend API types
-│       └── utils/             Validation and browser helpers
+│       └── utils/            Validation and browser helpers
 ├── server/src/
 │   ├── ai/                   LLM assessment and report Q&A
 │   ├── articles/             Safe public article retrieval
 │   ├── claims/               Image inspection
 │   ├── config/               Environment validation
 │   ├── controllers/          HTTP handlers
-│   ├── evaluation/            Labeled synthetic evaluation fixtures
+│   ├── evaluation/           Labeled synthetic evaluation fixtures
 │   ├── evidence/             Evidence types and normalization
 │   ├── middleware/           Authentication, request guards, and errors
 │   ├── models/               Mongoose models
@@ -57,7 +100,7 @@ This is a runnable development prototype. The website and API can start without 
 │   ├── search/               Search-provider adapters
 │   ├── services/             Analysis and provider HTTP services
 │   ├── tests/                Unit, API, and optional Mongo integration tests
-│   ├── validators/            Request schemas
+│   ├── validators/           Request schemas
 │   └── verification/         Verdict and evidence-strength logic
 ├── tests/e2e/                Playwright browser tests
 ├── docs/                     Architecture notes
@@ -66,7 +109,7 @@ This is a runnable development prototype. The website and API can start without 
 └── *config files             Root-level Vite, TypeScript, Vitest, Playwright, and deploy config
 ```
 
-Root configuration files stay at the project root because npm scripts, Vite, TypeScript, Playwright, Vercel, and Render expect or are configured to use them there. Generated directories such as `node_modules/`, `dist/`, `dist-server/`, `test-results/`, and `playwright-report/` are build or test output; they are not source code. See [docs/architecture.md](./docs/architecture.md) for a more detailed component map.
+Root configuration files stay at the project root because npm scripts, Vite, TypeScript, Playwright, Vercel, and Render expect or are configured to use them there. Generated directories such as `node_modules/`, `dist/`, `dist-server/`, `test-results/`, and `playwright-report/` are build or test output; they are not source code. See [docs/architecture.md](./docs/architecture.md) for the detailed component map.
 
 ## Run locally
 
@@ -126,7 +169,7 @@ Image inspection requires a signed-in user. JPG, PNG, and WebP uploads are check
 
 Image metadata can be edited and does not establish authenticity. No image detector reliably catches every manipulated or AI-generated image.
 
-## Useful commands
+## Commands and testing
 
 | Command | Purpose |
 | --- | --- |
@@ -139,15 +182,13 @@ Image metadata can be edited and does not establish authenticity. No image detec
 | `npm run evaluate` | Run the deterministic synthetic-fixture evaluation |
 | `npm start` | Start the built API; run `npm run build:server` first |
 
-## Tests and evaluation
-
 The tests cover provider adapters and failures, evidence normalization, verdict and citation validation, insufficient-evidence handling, URL safety, image checks, authentication and access control, dashboard calculations, and core browser workflows.
 
 The MongoDB ownership integration suite is optional. Run it only against a **dedicated disposable test database** by setting `MONGODB_TEST_URI`; never point it at a production or personal database.
 
 `npm run evaluate` uses four explicitly simulated `.test`-domain fixtures to check the evidence-validation layer. Its verdict-agreement, citation-reference, and abstention metrics describe only those fixtures. They are not live-provider results, factual accuracy, or a model benchmark.
 
-## Data, privacy, and limitations
+## Privacy and limitations
 
 - Passwords are bcrypt-hashed. Sessions are stored in MongoDB and use HttpOnly cookies with a seven-day expiry.
 - Private reports, evidence, saved-report state, and exports are scoped to the signed-in owner. Deleting a report deletes its saved reference and associated evidence; deleting an account removes its reports and evidence.
@@ -156,7 +197,7 @@ The MongoDB ownership integration suite is optional. Run it only against a **ded
 - Evidence strength (Low, Moderate, or Strong) is qualitative and separate from the verdict. It is not a probability or accuracy score.
 - Provider output may be incomplete or incorrect. A source's popularity, domain, or publisher name alone does not prove a claim.
 
-## API overview
+## API and deployment
 
 The API is served under `/api`. Main route groups include:
 
@@ -167,8 +208,6 @@ The API is served under `/api`. Main route groups include:
 - **Image inspection:** `POST /extract-image`
 
 Private routes require a valid session and enforce resource ownership. `GET /health` reports service readiness without exposing secrets. See `server/src/routes/index.ts` and `server/src/controllers/api.controller.ts` for route definitions and request handling.
-
-## Deployment
 
 Deployment configuration is provided for Vercel (frontend) and Render (API):
 
